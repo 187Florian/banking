@@ -5,14 +5,15 @@ require_once 'log.php';
 class User{
 
 private $em;
-protected readonly int $id;
+protected final readonly int $id;
 private $db;
-protected readonly Logger $logger;
-protected readonly String $type;
+protected Logger $logger;
+protected final readonly String $type;
 function __construct(int $pId){
 $this->db= Db_con::getDb();
 $this->logger = new Logger();
 $this->id = $pId;
+$this->type = $this->getType($this->id);
 }
 
 /*
@@ -29,7 +30,7 @@ try{
     $pwChange->execute([':newPw' => password_hash($newPasword,PASSWORD_DEFAULT),':pid'=> $this->id]);
     if($pwChange->rowCount()==1){
         
-        $this->logger->privateLog($this->em,"Changed PW", "NONE");
+        $this->logger->privateLog($this->id,"Changed PW", "NONE");
         return true;
     }
     return false;
@@ -55,10 +56,10 @@ catch(PDOException $e) {
 
 }
 }
-public static function newUser(String $name,String $pw,String $userType): bool{
+public static function newUser(String $name,String $pw,String $userType, String $echter_name): bool{
     $Templogger= new Logger();
     try{
-        $tempUser = new user(Tool::emBereinigen(-1));
+        $tempUser = new user(-1);
         
         //test if already an user with this email
         $bereinigterName = $name; 
@@ -72,10 +73,10 @@ public static function newUser(String $name,String $pw,String $userType): bool{
 
         if(!$result&&$nameOk){  
         $createNewUserSQL = $tempUser->db->prepare(
-        "INSERT INTO user ('name','pwHash','type')
-        VALUES (:pname,:pwHash,:pType);");
-        $createNewUserSQL->execute([':pname'=>$bereinigterName,':pwHash'=>password_hash($pw,PASSWORD_DEFAULT),'pType'=>$userType]);
-        $Templogger->privateLog($bereinigterName,"new Account","Account Type" . $userType);
+        "INSERT INTO user ('name','pwHash','type', 'real_name')
+        VALUES (:pname,:pwHash,:pType,:pechter_name);");
+        $createNewUserSQL->execute([':pname'=>$bereinigterName,':pwHash'=>password_hash($pw,PASSWORD_DEFAULT),':pType'=>$userType,':pechter_name'=>$echter_name]);
+        $Templogger->privateLog($bereinigterName,"new Account","Account Type: " . $userType);
         return true;
         }
         
@@ -83,69 +84,66 @@ public static function newUser(String $name,String $pw,String $userType): bool{
         }
     catch(PDOException $e){
         echo "Datenbank Fehler: " . $e->getMessage();
-        $Templogger->errorLog("noUser, wird gerade erstellt!", "Datenbank Fehler: User; Function:  newUser" ,$e->getMessage());
+        $Templogger->errorLog(-1, "Datenbank Fehler: User; Function:  newUser" ,$e->getMessage());
         return false;
     }
 
 }
 public function getGeld(): int{
-    if($this->testForUser(Tool::emBereinigen($this->em))){
+    if($this->testForUser($this->id)){
     try{
         $geldSQLpayload = $this->db->prepare(
             "SELECT geld
             FROM user
-            WHERE email = :em;");
-        $geldSQLpayload->execute([':em' => $this->em]);
+            WHERE id = :pId;");
+        $geldSQLpayload->execute([':pId' => $this->id]);
         $resultGeld = $geldSQLpayload->fetch(PDO::FETCH_ASSOC);
         return (int) $resultGeld['geld'];
     }
     catch(PDOException $e){
         echo "Datenbank Fehler: " . $e->getMessage();
-        $this->logger->errorLog($this->em, "Datenbank Fehler: User; Function:  getGeld" ,$e->getMessage());
+        $this->logger->errorLog($this->id, "Datenbank Fehler: User; Function:  getGeld" ,$e->getMessage());
         return 0;
     }
 }
 return 0;
 }
-public function getEmail(){
-    return $this->em;
-}
 
-public function ueberweisung(int $amount, String $empfaenger){
+public function ueberweisung(int $amount, int $empfaengerId){
     try{//rollback funtion mit begint transk.
         $this->db->beginTransaction();
 
         //absender
         $geldChange = $this->db->prepare("UPDATE user
         SET geld = geld - :pAmount
-        WHERE email = :pem
+        WHERE id = :pid
         AND geld >= :pAmount;
         ");
-        $geldChange->execute([':pAmount' => $amount,':pem'=> $this->em]);
+        $geldChange->execute([':pAmount' => $amount,':pid'=> $this->id]);
 
         //empfänger
         if($geldChange->rowCount()==1){
             $empaengerGeld = $this->db->prepare(
             "UPDATE user
             SET geld = geld + :pAmountEmpfaenger
-            WHERE email = :empfaengerEm"
+            WHERE id = :pid"
             );
-            $empaengerGeld->execute([':pAmountEmpfaenger' => $amount,':empfaengerEm'=> $empfaenger]);
+            $empaengerGeld->execute([':pAmountEmpfaenger' => $amount,':pid'=> $empfaengerId]);
             if($empaengerGeld->rowCount() !== 1) {
                 $this->db->rollBack();
-                $this->logger->errorLog($this->em, "Function: Transaktion" ,"Fehler beim Geld drauf tuen (STEP 2) -User does not exist?");
+                $this->logger->errorLog($this->id, "Function: Transaktion" ,"Fehler beim Geld drauf tuen (STEP 2) -User does not exist?");
                 return false;
             }    
         }
         else{
             $this->db->rollBack(); 
             //Fehler error log
-            $this->logger->errorLog($this->em, "Function: Transaktion" ,"Fehler beim Geld abziehen (STEP 1) -User does not exist?");
+            $this->logger->errorLog($this->id, "Function: Transaktion" ,"Fehler beim Geld abziehen (STEP 1) -User does not exist?");
             return false;
             
         }
         //wenn alles geklappt hat, log wird geschrieben!
-        $this->logger->logTransaction($amount,$empfaenger,$this);
+        $this->logger->logTransaction($amount,$empfaengerId,$this->id);
          // speichern allem (GELD + log)
         //änmderung permanent schreiben
         if($this->db->inTransaction()){
@@ -169,23 +167,48 @@ public function ueberweisung(int $amount, String $empfaenger){
 
     return false;
 }
-public final function getType(int $pid ): String {
+public final function getType(int $pid ): String|false {
     try{
 $dbRequest = $this->db->prepare("SELECT type FROM user WHERE id=:pId;");
 $dbRequest->execute([':pId'=>$pid]);
 $resultType = $dbRequest->fetch(PDO::FETCH_ASSOC);
+if(empty($resultType['type'])){
+    return false;
+}
+$AccTyp= match($resultType['type']){
+    "user" => (String) "user",
+    "business" => (String) "business",
+    default => null
+};
 
-return (String) $resultType['type'];
+
+
+return (String) $AccTyp;
     }catch(PDOException $e){
         echo "Datenbank Fehler: " . $e->getMessage();
         $this->logger->errorLog($this->em, "Datenbank Fehler: User; Function:  getType" ,$e->getMessage());
         return 0;
     }
 }
-public function getName() : String {
-    //muss noch sql anfrage
-    return "name";
+public function getRealName($pid) : String|false {
+    try{
+        $dbRequest = $this->db->prepare("SELECT real_name FROM user WHERE id=:pId;");
+        $dbRequest->execute([':pId'=>$pid]);
+        $resultname = $dbRequest->fetch(PDO::FETCH_ASSOC);
+        
+        
+        if(!empty($resultname['real_name'])){ 
+        return (String) $resultname['real_name'];
+        }
+        return false;
+            }catch(PDOException $e){
+                echo "Datenbank Fehler: " . $e->getMessage();
+                $this->logger->errorLog($this->id, "Datenbank Fehler: User; Function:  getRealName" ,$e->getMessage());
+                return false;
+            }
 }
+
+
 public function getId(): int {
     return $this->id;
 }

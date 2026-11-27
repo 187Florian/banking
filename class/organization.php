@@ -1,22 +1,22 @@
 <?php
 require_once "log.php";
-
+require_once 'user.php';
 class Organization extends User{
     private $owner;
     private $db;
-    public function __construct($pEm) {
-        parent::__construct($pEm);
+    public function __construct($pId) {
+        parent::__construct($pId);
         $this->db=$this->getDb();
         $this->logger = new Logger();
         $id = $this->getId();
     }
-
+    
     
 
 
     //getter // setter
     private function getOwner($id){
-        
+    
     }
     public function getDescription(): String{
         

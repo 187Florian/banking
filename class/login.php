@@ -12,25 +12,25 @@ class Login {
 
 
             $pwHashObjekt = $this->db->prepare("SELECT pwHash FROM USER WHERE name = :username");
-            $pwHashObjekt->execute([':username' => Tool::emBereinigen($name)]);
+            $pwHashObjekt->execute([':username' => $name]);
             $pwHash = $pwHashObjekt->fetch(PDO::FETCH_ASSOC);
             if($pwHash){
                 if(password_verify($pw,$pwHash['pwHash'])){
                     return true;
                 }
                     else{
-                        $error = " Wrong PW!";
+                        echo " Wrong PW!";
                 }
             }
                 else{
-                    $error = "Wrong name";
+                    echo "Wrong name";
                 }
         }
         catch(PDOException $e) {
             $error = "Datenbank Fehler: " . $e->getMessage();
         }
     sleep(1);
-    return $error;
+    return false;
     }
 
    

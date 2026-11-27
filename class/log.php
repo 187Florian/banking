@@ -24,31 +24,31 @@ class Logger{
         $this->db= Db_con::getDb();
         $this->logging = false;
     }
-    public function logTransaction($amount,$empfaenger,$user){
+    public function logTransaction($amount,int $empfaenger,int $user_id){
     $para =[
         ':transfer_type' => "Transfer Log",
         ':amount' => $amount,
-        ':absender' => $user->getEmail(),
-        ":empfaenger" => $empfaenger,
+        ':absender_id' => $user_id,
+        ":empfaenger_id" => $empfaenger,
     ];
     //Wichtig! typ des logs = transaction
     $this->sendLog("transaction",$para);
     }
 
     //logic
-    public function privateLog($userEm,$activity,$value){
+    public function privateLog(int $userId,$activity,$value){
         $para =[
             'activity' => $activity,
             'value' => $value,
-            "user" => $userEm,
+            "user" => $userId,
         ];
         $this->sendLog("private_log",$para);
     }
-    public function errorLog($userEm,$activity,$value){
+    public function errorLog(int $userId,$activity,$value){
         $para =[
             'activity' => $activity,
             'value' => $value,
-            "user" => $userEm,
+            "user" => $userId,
         ];
         $this->sendLog("error_log",$para);
     }
@@ -82,8 +82,8 @@ class Logger{
         // log tranascion
         if($log_type =='transaction'){
         $log_payload = $this->db->prepare("
-        INSERT INTO transaction_log (amount, empfaenger, absender, type_of_transfer) 
-        VALUES (:amount, :empfaenger, :absender, :transfer_type);
+        INSERT INTO transaction_log (amount, empfaenger_id, absender_id, type_of_transfer) 
+        VALUES (:amount, :empfaenger_id, :absender_id, :transfer_type);
         ");
         
 
