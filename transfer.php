@@ -16,12 +16,15 @@ if(isset($_POST['abmelden'])){
 //objekte
 $user = new User(Tool::emBereinigen($_SESSION['email']));
 
+
+
+//// !!!! Noz functional nolch in ID!!!
 if($_SERVER['REQUEST_METHOD']== "POST" && isset($_POST['ueberweisen']) && isset($_POST['menge'])&& isset($_POST['mail'])){
     $menge = (int)$_POST['menge']; 
-    $postEmail = Tool::emBereinigen($_POST['mail']);
-    if(Tool::emTesten($postEmail) && $user->testForUser($postEmail)&& $menge>0){
+    $postEmail = ($_POST['mail']);
+    if(($postEmail) && $user->testForUser($postEmail)&& $menge>0){
         //test if selbstüberweisung
-        if($user->getEmail()!=$postEmail){
+        if($user->getID()!=$postEmail){
 
 
         if($user->ueberweisung($menge,$postEmail)){

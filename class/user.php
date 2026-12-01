@@ -13,7 +13,7 @@ function __construct(int $pId){
 $this->db= Db_con::getDb();
 $this->logger = new Logger();
 $this->id = $pId;
-$this->type = $this->getType($this->id);
+$this->type = $this->getType($pId);
 }
 
 /*
@@ -37,7 +37,7 @@ try{
 }
 catch(PDOException $e) {
         echo "Datenbank Fehler: " . $e->getMessage();
-        $this->logger->errorLog($this->em, "Datenbank Fehler: User; Function: changePassword" ,$e->getMessage());
+        $this->logger->errorLog($this->id, "Datenbank Fehler: User; Function: changePassword" ,$e->getMessage());
         return false;
 }
 }
@@ -51,7 +51,7 @@ try{
 }
 catch(PDOException $e) {
     echo "Datenbank Fehler: " . $e->getMessage();
-    $this->logger->errorLog($this->em, "Datenbank Fehler: User; Function:  testForUser" ,$e->getMessage());
+    $this->logger->errorLog($this->id, "Datenbank Fehler: User; Function:  testForUser" ,$e->getMessage());
     return false;
 
 }
@@ -153,7 +153,7 @@ public function ueberweisung(int $amount, int $empfaengerId){
 
 
         //Fehler error log
-        $this->logger->errorLog($this->em, "Function: Transaktion" ,"General Error");
+        $this->logger->errorLog($this->id, "Function: Transaktion" ,"General Error");
         return false;
     }
     catch(PDOException $e) {
@@ -162,7 +162,7 @@ public function ueberweisung(int $amount, int $empfaengerId){
             $this->db->rollBack();
         }
         //Fehler error log
-        $this->logger->errorLog($this->em, "Datenbank Fehler: Function: Transaktion" ,$e->getMessage());
+        $this->logger->errorLog($this->id, "Datenbank Fehler: Function: Transaktion" ,$e->getMessage());
     }
 
     return false;
@@ -186,7 +186,7 @@ $AccTyp= match($resultType['type']){
 return (String) $AccTyp;
     }catch(PDOException $e){
         echo "Datenbank Fehler: " . $e->getMessage();
-        $this->logger->errorLog($this->em, "Datenbank Fehler: User; Function:  getType" ,$e->getMessage());
+        $this->logger->errorLog($this->id, "Datenbank Fehler: User; Function:  getType" ,$e->getMessage());
         return 0;
     }
 }
@@ -218,9 +218,25 @@ protected function getDb():PDO|null  {
     }
     catch(PDOException $e){
         echo "Datenbank Fehler: " . $e->getMessage();
-        $this->logger->errorLog($this->em, "Datenbank Fehler: DB Pull" ,$e->getMessage());
+        $this->logger->errorLog($this->id, "Datenbank Fehler: DB Pull" ,$e->getMessage());
         return null;
     }
+}
+public function getTransaction(): array|false {
+try{
+    $getTransact = $this->db->prepare('SELECT * FROM transaction_log WHERE empfaenger_id = :pid or absender_id = :pid  ORDER BY id DESC LIMIT 5;');
+    $getTransact->execute([':pid'=>$this->id]);
+    $rawArray = $getTransact->fetchAll(PDO::FETCH_ASSOC);
+    //print_r($rawArray);
+    if(!empty($rawArray[0])){
+    return $rawArray;
+    }
+}
+catch(PDOException $e){
+        echo "Datenbank Fehler: " . $e->getMessage();
+        $this->logger->errorLog($this->id, "Datenbank Fehler: getTransaction" ,$e->getMessage());
+}
+return false;
 }
 
 }
