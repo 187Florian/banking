@@ -4,3 +4,4 @@ user.db
 .vscode/launch.json
 logs/activity.log
 logs/error.log
+test2.php

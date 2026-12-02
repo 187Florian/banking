@@ -3,8 +3,6 @@ require_once 'tool.php';
 require_once 'db_con.php';
 require_once 'log.php';
 class User{
-
-private $em;
 protected final readonly int $id;
 private $db;
 protected Logger $logger;
@@ -207,7 +205,21 @@ public function getRealName($pid) : String|false {
                 return false;
             }
 }
-
+public function getOrganization($pid) : int|false {
+    try{
+        $dbRequest = $this->db->prepare("SELECT organization FROM user WHERE id=:pId;");
+        $dbRequest->execute([':pId'=>$pid]);
+        $resultname = $dbRequest->fetch(PDO::FETCH_ASSOC);
+    
+        if(!empty($resultname['organization'])){ 
+        return (int) $resultname['organization'];
+        }
+            }catch(PDOException $e){
+                echo "Datenbank Fehler: " . $e->getMessage();
+                $this->logger->errorLog($this->id, "Datenbank Fehler: User; Function:  getOrganization" ,$e->getMessage());
+            }
+    return false;
+}
 
 public function getId(): int {
     return $this->id;
