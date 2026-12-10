@@ -3,10 +3,10 @@ require_once 'tool.php';
 require_once 'db_con.php';
 require_once 'log.php';
 class User{
-protected final readonly int $id;
+protected readonly int $id;
 private $db;
 protected Logger $logger;
-protected final readonly String $type;
+protected readonly String $type;
 function __construct(int $pId){
 $this->db= Db_con::getDb();
 $this->logger = new Logger();
@@ -141,7 +141,7 @@ public function ueberweisung(int $amount, int $empfaengerId){
             
         }
         //wenn alles geklappt hat, log wird geschrieben!
-        $this->logger->logTransaction($amount,$empfaengerId,$this->id);
+        $this->logger->logTransaction($amount,$empfaengerId,$this->id,"einfache Überweisung (VWDZ)");
          // speichern allem (GELD + log)
         //änmderung permanent schreiben
         if($this->db->inTransaction()){
@@ -220,6 +220,21 @@ public function getOrganization($pid) : int|false {
             }
     return false;
 }
+public function getSalary($pid) : int|false {
+    try{
+        $dbRequest = $this->db->prepare("SELECT salary FROM user WHERE id=:pId;");
+        $dbRequest->execute([':pId'=>$pid]);
+        $resultname = $dbRequest->fetch(PDO::FETCH_ASSOC);
+    
+        if(!empty($resultname['salary'])){ 
+        return (int) $resultname['salary'];
+        }
+            }catch(PDOException $e){
+                echo "Datenbank Fehler: " . $e->getMessage();
+                $this->logger->errorLog($this->id, "Datenbank Fehler: User; Function:  getSalary" ,$e->getMessage());
+            }
+    return false;
+}
 
 public function getId(): int {
     return $this->id;
@@ -250,5 +265,6 @@ catch(PDOException $e){
 }
 return false;
 }
+
 
 }

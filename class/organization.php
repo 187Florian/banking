@@ -13,34 +13,66 @@ class Organization extends User
     }
 
     // Angestllten Optionen
-    public function hire(int $pUser): bool{
-            if(!$this->testIfUserIsEmployed($pUser)){
-                $hire = $this->db->prepare('UPDATE user SET organization = :pThisOrga WHERE id = :pTargetetUser;');
-                $hire->execute([':pThisOrga'=>$this->id,":pTargetetUser"=>$pUser]);
-                if($hire->rowCount()==1){
-                    return true;
-                }
+    public function hire(int $pUserID): bool
+    {
+        if (!$this->testIfUserIsEmployed($pUserID)) {
+            $hire = $this->db->prepare('UPDATE user SET organization = :pThisOrga WHERE id = :pTargetetUser;');
+            $hire->execute([':pThisOrga' => $this->id, ":pTargetetUser" => $pUserID]);
+            if ($hire->rowCount() == 1) {
+                return true;
             }
+        }
         return false;
     }
-    public function fire(int $pUser): bool{
+    public function fire(int $pUserID): bool
+    {
         //abruch wenn er der boss ist
-        if($this->getOwner()==$pUser){
+        if ($this->getOwner() == $pUserID) {
             return false;
         }
 
 
-        if($this->getOrganization($pUser)==$this->id){
+        if ($this->getOrganization($pUserID) == $this->id) {
             $fire = $this->db->prepare('UPDATE user SET organization = null WHERE id = :pTargetetUser;');
-            $fire->execute([":pTargetetUser"=>$pUser]);
-            if($fire->rowCount()==1){
+            $fire->execute([":pTargetetUser" => $pUserID]);
+            if ($fire->rowCount() == 1) {
                 return true;
             }
         }
-    return false;
-}
+        return false;
+    }
+    public function changeOwner(int $newOwnerId): bool{
+        if($this->getOwner()!==$newOwnerId && $this->testIfUserIsEmployed($newOwnerId)){
+            try {
+                $SQLpayloadChangeOwner = $this->db->prepare('UPDATE user SET owner_id = :pNewOwnerId WHERE id = :pOrgaId AND type != "user";');
+                $SQLpayloadChangeOwner->execute([':pNewOwnerId'=> $newOwnerId, ':pOrgaId'=>$this->id]);
+                if($SQLpayloadChangeOwner->rowCount()==1){
+                    return true;
+                }
 
+            } catch (PDOException $e) {
+                echo "Datenbank Fehler: " . $e->getMessage();
+                $this->logger->errorLog($this->id, "Datenbank Fehler: Organization; Function:  changeOwner; ", $e->getMessage());
+            }
+        }
+        return false;
+    }
+    public function changeSalary(int $pUserId, int $newSallary): bool{
+        if($this->testIfUserIsEmployed($pUserId) && $this->getType($pUserId)=="user"){
+            try {
+                $SQLpayload = $this->db->prepare('UPDATE user SET salary = :pSalary where id = :pUserId and organization = :pOrgaId');
+                $SQLpayload->execute([':pSalary'=> $newSallary, ':pOrgaId'=>$this->id, ':pUserId' => $pUserId]);
+                if($SQLpayload->rowCount()==1){
+                    return true;
+                }
 
+            } catch (PDOException $e) {
+                echo "Datenbank Fehler: " . $e->getMessage();
+                $this->logger->errorLog($this->id, "Datenbank Fehler: Organization; Function:  changeSalary; ", $e->getMessage());
+            }
+        }
+        return false;
+    }
 
 
 
@@ -48,17 +80,17 @@ class Organization extends User
 
 
     //getter // setter // infofunktionen
-    public function testIfUserIsEmployed($pId): bool{
-        if($pId==$this->id){
+    public function testIfUserIsEmployed($pId): bool
+    {
+        if ($pId == $this->id) {
             return false;
         }
-        
-        try{
+
+        try {
             $testForUserIsEmployed = $this->db->prepare("SELECT EXISTS(SELECT 1 FROM user WHERE id = :pUserId AND organization = :pOrgaId);");
-            $testForUserIsEmployed->execute([':pUserId'=>$pId,':pOrgaId'=>$this->id]);
+            $testForUserIsEmployed->execute([':pUserId' => $pId, ':pOrgaId' => $this->id]);
             return (bool) $testForUserIsEmployed->fetchColumn();
-        }
-        catch(PDOException $e) {
+        } catch (PDOException $e) {
             echo "Datenbank Fehler: " . $e->getMessage();
             $this->logger->errorLog($this->id, "Datenbank Fehler: Organization; Function:  testIfUserIsEmployed; ", $e->getMessage());
         }
@@ -119,7 +151,7 @@ class Organization extends User
     {
         try {
             $getAngestellte = $this->db->prepare(
-        'SELECT id, real_name, salary, position, attendance from user where organization = :pid 
+                'SELECT id, real_name, salary, position, attendance from user where organization = :pid 
 		ORDER BY 
         CASE WHEN 
 		id = (SELECT owner_id from user WHERE id = :pid LIMIT 1)

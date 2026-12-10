@@ -21,3 +21,9 @@
 [2026-12-02 15:49:46] User: 1; Activity: Datenbank Fehler: User; Function: changePassword; Value: SQLSTATE[HY000]: General error: 5 database is locked;
 [2026-12-02 17:12:58] User: 1; Activity: Datenbank Fehler: User; Function: changePassword; Value: SQLSTATE[HY000]: General error: 5 database is locked;
 [2026-12-02 17:28:58] User: 1; Activity: Datenbank Fehler: User; Function: changePassword; Value: SQLSTATE[HY000]: General error: 5 database is locked;
+[2026-12-07 20:18:59] User: 7; Activity: Datenbank Fehler: Organization; Function:  changeSalary; ; Value: SQLSTATE[HY000]: General error: 25 column index out of range;
+[2026-12-07 20:20:13] User: 7; Activity: Datenbank Fehler: Organization; Function:  changeSalary; ; Value: SQLSTATE[HY000]: General error: 5 database is locked;
+[2026-12-07 21:15:35] User: 3; Activity: Function: Transaktion; Value: Fehler beim Geld abziehen (STEP 1) -User does not exist?;
+[2026-12-07 21:18:12] User: 3; Activity: Function: Transaktion; Value: Fehler beim Geld abziehen (STEP 1) -User does not exist?;
+[2026-12-10 21:41:59] User: 7; Activity: Datenbank Fehler: Organization; Function:  changeSalary; ; Value: SQLSTATE[HY000]: General error: 5 database is locked;
+[2026-12-10 21:42:04] User: 1; Activity: Datenbank Fehler: Function: Transaktion; Value: SQLSTATE[HY000]: General error: 5 database is locked;
