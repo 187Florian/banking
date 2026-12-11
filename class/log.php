@@ -69,13 +69,14 @@ class Logger{
         //                                                  PRIVATE LOGS
         //private log = user acctivity 
         
-        match ($log_type){
-            'activity' => $logEntry = "[". date('Y-m-d H:i:s') . "]" . " User: " . $para['user'] . "; Activity: " . $para['activity'] . "; Value: " . $para['value']. ";" . PHP_EOL,
-            'error' => $logEntry = "[". date('Y-m-d H:i:s') . "]" . " User: " . $para['user'] . "; Activity: " . $para['activity'] . "; Value: " . $para['value']. ";" . PHP_EOL ,
-            'transfers' => $logEntry = "[". date('Y-m-d H:i:s') . "]" ." By: " . $para['user']. "; To: " . $para['empfaenger_id']. "; Amount: ". $para['value']  . " VWDZ: ".  $para['vwdz'] . PHP_EOL,
-            default => $logEntry = 'NULL'
+        $logEntry = match ($log_type){
+            'activity' =>"[". date('Y-m-d H:i:s') . "]" . " User: " . $para['user'] . "; Activity: " . $para['activity'] . "; Value: " . $para['value']. ";" . PHP_EOL,
+            'error' =>  "[". date('Y-m-d H:i:s') . "]" . " User: " . $para['user'] . "; Activity: " . $para['activity'] . "; Value: " . $para['value']. ";" . PHP_EOL ,
+            'transfers' =>  "[". date('Y-m-d H:i:s') . "]" ." By: " . $para['user']. "; To: " . $para['empfaenger_id']. "; Amount: ". $para['value']  . " VWDZ: ".  $para['vwdz'] . PHP_EOL,
+            default => false
         };
-        if($log_type!="transaction"){file_put_contents(__DIR__ .'/../logs/'. $log_type .'.log', $logEntry, FILE_APPEND | LOCK_EX);
+        if($logEntry){
+            file_put_contents(__DIR__ .'/../logs/'. $log_type .'.log', $logEntry, FILE_APPEND | LOCK_EX);
         }
 
 
