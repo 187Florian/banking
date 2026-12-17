@@ -4,14 +4,16 @@ require_once 'db_con.php';
 require_once 'log.php';
 class User{
 protected readonly int $id;
-private $db;
+private PDO $db;
 protected Logger $logger;
 protected readonly String $type;
+protected readonly float $steuern;
 function __construct(int $pId){
 $this->db= Db_con::getDb();
 $this->logger = new Logger();
 $this->id = $pId;
 $this->type = $this->getType($pId);
+$this->steuern = 0.2;
 }
 
 /*
@@ -20,12 +22,12 @@ $this->type = $this->getType($pId);
     id 0 admin pobably
 */
 
-public function changePassword($newPasword){
+public function changePassword($newPassword){
 try{
     $pwChange = $this->db->prepare("
     UPDATE user SET pwHash = :newPw WHERE id = :pid;
     ");
-    $pwChange->execute([':newPw' => password_hash($newPasword,PASSWORD_DEFAULT),':pid'=> $this->id]);
+    $pwChange->execute([':newPw' => password_hash($newPassword,PASSWORD_DEFAULT),':pid'=> $this->id]);
     if($pwChange->rowCount()==1){
         
         $this->logger->privateLog($this->id,"Changed PW", "NONE");
@@ -87,7 +89,7 @@ public static function newUser(String $name,String $pw,String $userType, String 
     }
 
 }
-public function getGeld(): int{
+public function getGeld(): float{
     if($this->testForUser($this->id)){
     try{
         $geldSQLpayload = $this->db->prepare(
@@ -106,12 +108,45 @@ public function getGeld(): int{
 }
 return 0;
 }
+public function fullTransfer(int $amount, int $empfaengerId, String $VWDZ): bool{
+//kein selber geld übnerweisen! und betrag >0
+    if($this->getId()==$empfaengerId || $amount<=0 || $this->getGeld()<$amount){
+    return false;
+}
 
-public function ueberweisung(int $amount, int $empfaengerId){
-    try{//rollback funtion mit begint transk.
-        $this->db->beginTransaction();
 
-        //absender
+
+
+
+//kurzer test ob er genug hat
+    //erst seuern ans Steurkonto senden 1 , auf 2 Nachkommerstellen
+    $steuernAmount = round($amount * $this->steuern,2);
+    //Staatskonto = 1 
+
+    //Startt überweisung
+    $this->db->beginTransaction();
+    if($this->ueberweisung($steuernAmount,1,"Steuern für: " . $VWDZ)){
+        //richtigeUeberweisung
+       $netto = $amount - $steuernAmount;
+       if($this->ueberweisung($netto,$empfaengerId,$VWDZ)){
+        //wen alles geklappt hat:
+        if($this->db->inTransaction()){
+            $this->db->commit();
+            return true;
+        }
+
+       }
+    }
+
+    if ($this->db->inTransaction()) {
+        $this->db->rollBack();
+    }
+return false;
+}
+private function ueberweisung(float $amount, int $empfaengerId, String $VWDZ): bool{
+    try{//rollback funtion mit begint transk. in parrent function
+
+        //1. absender
         $geldChange = $this->db->prepare("UPDATE user
         SET geld = geld - :pAmount
         WHERE id = :pid
@@ -119,8 +154,9 @@ public function ueberweisung(int $amount, int $empfaengerId){
         ");
         $geldChange->execute([':pAmount' => $amount,':pid'=> $this->id]);
 
-        //empfänger
+        //2. empfänger
         if($geldChange->rowCount()==1){
+            //fals das abuchen erfolgreich war
             $empaengerGeld = $this->db->prepare(
             "UPDATE user
             SET geld = geld + :pAmountEmpfaenger
@@ -128,6 +164,7 @@ public function ueberweisung(int $amount, int $empfaengerId){
             );
             $empaengerGeld->execute([':pAmountEmpfaenger' => $amount,':pid'=> $empfaengerId]);
             if($empaengerGeld->rowCount() !== 1) {
+                //beim geld senden gab es einen fehler!
                 $this->db->rollBack();
                 $this->logger->errorLog($this->id, "Function: Transaktion" ,"Fehler beim Geld drauf tuen (STEP 2) -User does not exist?");
                 return false;
@@ -135,24 +172,19 @@ public function ueberweisung(int $amount, int $empfaengerId){
         }
         else{
             $this->db->rollBack(); 
-            //Fehler error log
+            //Fehler error log 
             $this->logger->errorLog($this->id, "Function: Transaktion" ,"Fehler beim Geld abziehen (STEP 1) -User does not exist?");
             return false;
             
         }
         //wenn alles geklappt hat, log wird geschrieben!
-        $this->logger->logTransaction($amount,$empfaengerId,$this->id,"einfache Überweisung (VWDZ)");
+        $this->logger->logTransaction($amount,$empfaengerId,$this->id,$VWDZ);
+        return true;
          // speichern allem (GELD + log)
-        //änmderung permanent schreiben
-        if($this->db->inTransaction()){
-            $this->db->commit();
-            return true;
-        }
+        //änmderung permanent schreiben-> in gesld shcken
 
 
-        //Fehler error log
-        $this->logger->errorLog($this->id, "Function: Transaktion" ,"General Error");
-        return false;
+        //Fehler error log-> geld senden
     }
     catch(PDOException $e) {
         // fals mitten in der transaktion:
@@ -238,6 +270,9 @@ public function getSalary($pid) : int|false {
 
 public function getId(): int {
     return $this->id;
+}
+public function getSteuern(): float {
+    return $this->steuern;
 }
 protected function getDb():PDO|null  {
     try{

@@ -1,2 +1,27 @@
 [2026-12-10 21:48:45] By: 1; To: 2; Amount: 1 VWDZ: einfache Überweisung (VWDZ)
 [2026-12-10 21:49:02] By: 1; To: 2; Amount: 1 VWDZ: einfache Überweisung (VWDZ)
+[2026-12-11 15:27:54] By: 1; To: 2; Amount: 1 VWDZ: einfache Überweisung (VWDZ)
+[2026-12-11 15:31:10] By: 1; To: 2; Amount: 1 VWDZ: test
+[2026-12-11 16:00:25] By: 2; To: 1; Amount: 0 VWDZ: Steuern für: test123
+[2026-12-11 16:00:25] By: 2; To: 2; Amount: 2 VWDZ: test123
+[2026-12-11 16:04:48] By: 2; To: 1; Amount: 0.6 VWDZ: Steuern für: test123
+[2026-12-11 16:04:48] By: 2; To: 2; Amount: 2.4 VWDZ: test123
+[2026-12-11 16:05:01] By: 2; To: 1; Amount: 0.6 VWDZ: Steuern für: test123
+[2026-12-11 16:05:01] By: 2; To: 2; Amount: 2.4 VWDZ: test123
+[2026-12-11 16:05:11] By: 2; To: 1; Amount: 0.6 VWDZ: Steuern für: test123
+[2026-12-11 16:05:11] By: 2; To: 2; Amount: 2.4 VWDZ: test123
+[2026-12-11 16:08:10] By: 2; To: 1; Amount: 0.6 VWDZ: Steuern für: test123
+[2026-12-11 16:08:10] By: 2; To: 3; Amount: 2.4 VWDZ: test123
+[2026-12-11 16:08:41] By: 2; To: 1; Amount: 0.6 VWDZ: Steuern für: test123
+[2026-12-11 16:08:41] By: 2; To: 4; Amount: 2.4 VWDZ: test123
+[2026-12-11 16:08:47] By: 2; To: 1; Amount: 0.6 VWDZ: Steuern für: test123
+[2026-12-11 16:08:55] By: 2; To: 1; Amount: 0.6 VWDZ: Steuern für: test123
+[2026-12-11 16:08:55] By: 2; To: 1; Amount: 2.4 VWDZ: test123
+[2026-12-11 16:20:23] By: 2; To: 1; Amount: 0.6 VWDZ: Steuern für: test123
+[2026-12-11 16:20:23] By: 2; To: 1; Amount: 2.4 VWDZ: test123
+[2026-12-11 16:20:37] By: 2; To: 1; Amount: 0.6 VWDZ: Steuern für: test123
+[2026-12-11 16:20:37] By: 2; To: 6; Amount: 2.4 VWDZ: test123
+[2026-12-12 16:41:04] By: 2; To: 1; Amount: 0.6 VWDZ: Steuern für: test123
+[2026-12-12 16:41:04] By: 2; To: 6; Amount: 2.4 VWDZ: test123
+[2026-12-12 16:41:36] By: 2; To: 1; Amount: 0.6 VWDZ: Steuern für: test123
+[2026-12-12 16:41:36] By: 2; To: 6; Amount: 2.4 VWDZ: test123

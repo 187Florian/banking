@@ -18,19 +18,27 @@ class Logger{
 
     */
     
+
+
+
+//offener feheler : rollback in diers klasse von allem auch von transaktion ohne zu melden!
+
+
+
     private $db;
     private $logging;
     function __construct(){
         $this->db= Db_con::getDb();
         $this->logging = false;
     }
-    public function logTransaction(int $amount,int $empfaenger,int $user_id,String $vwdz){
+    public function logTransaction(float $amount,int $empfaenger,int $user_id,String $vwdz){
     $para =[
-        ':transfer_type' => "Transfer Log",
+        ':value' => $vwdz,
         ':amount' => $amount,
         ':absender_id' => $user_id,
         ":empfaenger_id" => $empfaenger,
     ];
+    
     //Wichtig! typ des logs = transaction
     $this->sendLog("transaction",$para);
     //pravate log zusätzlich
@@ -92,8 +100,8 @@ class Logger{
         // log tranascion SQL
         if($log_type =='transaction'){
         $log_payload = $this->db->prepare("
-        INSERT INTO transaction_log (amount, empfaenger_id, absender_id, type_of_transfer) 
-        VALUES (:amount, :empfaenger_id, :absender_id, :transfer_type);
+        INSERT INTO transaction_log (amount, empfaenger_id, absender_id, value) 
+        VALUES (:amount, :empfaenger_id, :absender_id, :value);
         "
     
         );
@@ -110,13 +118,12 @@ class Logger{
     catch(PDOException $e) {
 
         echo "Datenbank Fehler: " . $e->getMessage();
-        if ($this->db->inTransaction()) {
-            $this->db->rollBack();
-        }
+        
+        //rollback in der main function!
     } 
     }
     //
-    public function save_log(){
+    public function save_DB_log(){
             if($this->logging){
                 $this->db->commit();
                 $this->logging = false;
